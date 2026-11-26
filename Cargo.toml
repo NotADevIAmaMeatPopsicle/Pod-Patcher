@@ -1,6 +1,6 @@
 [package]
 name = "pod-patcher"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Pod Patcher: cross-platform native flasher, upgrader, app picker, and backup/restore tool for Mersive Solstice Pod Gen3 (SP8096)"
 license = "Apache-2.0"

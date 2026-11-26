@@ -26,7 +26,8 @@ enum Tab {
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum OsTarget {
     Android15Tv,
-    LinuxDockerSoon,
+    LinuxDockerWip,
+    WindowsArm64Wip,
 }
 
 struct PodToolApp {
@@ -214,17 +215,19 @@ impl eframe::App for PodToolApp {
                 });
                 ui.add_space(10.0);
 
-                // OS Target selector (Android 15 now, Linux/Docker slot ready)
+                // OS Target selector (Android 15 active; Linux/Docker & Windows ARM64 WIP)
                 ui.label(RichText::new("OS TARGET").size(10.5).strong().weak());
                 egui::ComboBox::from_id_salt("os_target")
                     .width(205.0)
                     .selected_text(match self.os_target {
                         OsTarget::Android15Tv => "Android 15 TV (Active)",
-                        OsTarget::LinuxDockerSoon => "Linux / Docker (Coming Soon)",
+                        OsTarget::LinuxDockerWip => "Linux / Docker (Work in Progress)",
+                        OsTarget::WindowsArm64Wip => "Windows ARM64 (Work in Progress)",
                     })
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.os_target, OsTarget::Android15Tv, "Android 15 TV (Active)");
-                        ui.selectable_value(&mut self.os_target, OsTarget::LinuxDockerSoon, "Linux / Docker (Coming Soon)");
+                        ui.selectable_value(&mut self.os_target, OsTarget::LinuxDockerWip, "Linux / Docker (Work in Progress)");
+                        ui.selectable_value(&mut self.os_target, OsTarget::WindowsArm64Wip, "Windows ARM64 (Work in Progress)");
                     });
                 ui.add_space(14.0);
 
@@ -484,11 +487,22 @@ impl eframe::App for PodToolApp {
 
                 ui.add_space(12.0);
 
-                if self.os_target == OsTarget::LinuxDockerSoon {
+                if self.os_target == OsTarget::LinuxDockerWip {
                     card_frame(dark).show(ui, |ui| {
-                        ui.label(RichText::new("Linux / Docker Target (Roadmap)").size(16.0).strong());
+                        ui.label(RichText::new("Linux / Docker Target (Work in Progress)").size(16.0).strong());
                         ui.add_space(6.0);
-                        ui.label("This slot is reserved for a mainline Linux / PostmarketOS / Debian image for SP8096 with container namespaces, cgroups, and overlayfs enabled so you can run Docker and homelab workloads natively on a Pod.");
+                        ui.label("Mainline Linux 6.12 LTS bring-up is actively underway on SP8096 hardware (SMP, HDMI simple-framebuffer, and USB-C gadget verified on RAM-boot). Full peripheral bring-up (eMMC, Gigabit Ethernet, Wi-Fi, and native Docker Engine) is in progress.");
+                        ui.add_space(6.0);
+                        ui.label(RichText::new("Switch OS Target back to Android 15 TV in the sidebar to flash or manage TV Pods today.").weak());
+                    });
+                    return;
+                }
+
+                if self.os_target == OsTarget::WindowsArm64Wip {
+                    card_frame(dark).show(ui, |ui| {
+                        ui.label(RichText::new("Windows ARM64 Target (Work in Progress)").size(16.0).strong());
+                        ui.add_space(6.0);
+                        ui.label("Experimental Windows on ARM64 support for Snapdragon 820 (APQ8096) is work in progress. UEFI boot chain and device driver coverage (GPU, Wi-Fi, HDMI) are still being researched and are not ready for flashing yet.");
                         ui.add_space(6.0);
                         ui.label(RichText::new("Switch OS Target back to Android 15 TV in the sidebar to flash or manage TV Pods today.").weak());
                     });
