@@ -1,0 +1,7 @@
+target/
+Cargo.lock
+*.exe
+*.dmg
+*.AppImage
+.DS_Store
+Thumbs.db
