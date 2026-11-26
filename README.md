@@ -10,6 +10,16 @@
 
 Companion GUI tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** (Android 15 / LineageOS 22.2 for SP8096), built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
 
+## Screenshots
+
+| Install & Upgrade (Easy Mode) | App Picker (33 Vetted Upstream Apps) |
+| :---: | :---: |
+| ![Pod Patcher Install and Upgrade tab showing Connected Pods, Wireless ADB, Live Self-Checks, and Clean Install controls](assets/screenshot-install.png) | ![Pod Patcher App Picker tab showing vetted open-source and official upstream TV apps](assets/screenshot-apps.png) |
+
+<p align="center">
+  <img src="assets/screenshot-backup.png" alt="Pod Patcher Backup and Restore tab with SHA-256 verification and factory partition safety lock" width="760">
+</p>
+
 ## Download
 
 Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silicon, Linux x64) and `SHA256SUMS.txt` from **[Pod Patcher Releases](https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher/releases/latest)**.
