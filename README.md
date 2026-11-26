@@ -8,11 +8,15 @@
   Single-file, cross-platform native desktop app (Windows, macOS, Linux) for flashing, upgrading, backing up, and provisioning the <strong>Mersive Solstice Pod Gen3 (<code>SP8096</code>)</strong>.
 </p>
 
-Companion tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** (Android 15 / LineageOS 22.2 for SP8096), built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external prerequisites.
+Companion GUI tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** (Android 15 / LineageOS 22.2 for SP8096), built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
 
 ## Download
 
 Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silicon, Linux x64) and `SHA256SUMS.txt` from **[Pod Patcher Releases](https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher/releases/latest)**.
+
+> **Unsigned Binary Note:** Prebuilt release binaries are open-source and unsigned (no paid Authenticode or Apple Developer certificate).
+> - **Windows:** If Microsoft Defender SmartScreen shows *"Windows protected your PC"*, click **More info -> Run anyway** (or build from source below).
+> - **macOS:** Right-click `PodPatcher` and choose **Open** (or build from source below).
 
 ## OS Targets
 
@@ -22,23 +26,55 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 | **Linux / Docker** (`Mainline 6.12 LTS`) | **Work in Progress** | Mainline Linux 6.12 LTS boots on SP8096 hardware via RAM-boot; full peripheral & Docker Engine support in progress |
 | **Windows ARM64** | **Work in Progress** | Experimental APQ8096 UEFI / driver research; not ready for flashing yet |
 
-## Features
+## Main Features
 
-- **Zero-prereq setup:** Live startup self-checks verify `adb`/`fastboot`, OS images, and Windows fastboot USB drivers. If Platform Tools are missing, click **Download Platform Tools** to fetch and extract Google's official release into a space-free local directory automatically.
-- **Easy & Advanced Modes:**
-  - **Easy Mode (default):** Clean, safe TV defaults (skips setup wizard, hides battery icon and phone status bar, locks landscape, disables leftover phone apps; Wireless ADB and USB MTP stay off by default, and Backup/Restore protects factory partitions).
-  - **Advanced Mode:** Unlocks granular per-feature toggles (including opt-in **Wireless ADB on port 5555** and **USB MTP + ADB**), ADB-only provisioning, per-partition backup selection, and confirmed factory-partition restore.
-- **Live Pod Detection (USB & Wireless ADB):** Detects connected Pods in Fastboot or Android (ADB) mode every 2 seconds, plus a built-in **Wireless ADB** connect bar (`192.168.x.x:5555`) so you can manage, install apps on, or back up already-enclosed Pods over Wi-Fi.
-- **OS Target Selector:** Supports **Android 15 TV** today, with **Linux / Docker** and **Windows ARM64** tracked as work in progress.
-- **Install, Upgrade & Auto-Resume:** Clean install (never touches `persist`, `modem`, or `bt_firmware`), keep-data OS upgrade, and pass/fail verification checklist.
-- **Vetted App Picker (33 apps):** Vanilla default checks only **Projectivy Launcher** and **Aptoide TV**; 31 additional vetted, actively maintained open-source/official apps (`Just Video Player`, `Wholphin`, `TizenTubeCobalt`, `Nuvio`, `WG Tunnel`, `Termux`, `Tailscale`, `Syncthing`, `Home Assistant`, `Jellyfin`, `Nova Video Player`, `RetroArch`, `DuckStation`, `LocalSend`, `Material Files`, `Obtainium`, `F-Droid`, `FCast`, etc.) are opt-in and fetched directly from official upstream releases (zero APKs are stored in this repo).
-- **Backup & Restore:** ADB root partition backup with `SHA-256` manifest (`backup-manifest.json`), plus Fastboot restore with `SHA-256` verification and a safety lock protecting sensitive factory partitions (`persist`, `modem`, `bluetooth`).
+- **Zero-prereq setup & Live Self-Checks:** On launch, the sidebar automatically checks for `adb` and `fastboot`, your OS image folder (`boot`, `recovery`, `system`), and Windows fastboot USB drivers. If Android Platform Tools are missing, click **Download Platform Tools** to fetch and extract Google's official release into a space-free local directory automatically.
+- **Easy Mode vs. Advanced Mode:**
+  - **Easy Mode (default):** Applies clean, safe TV defaults (skips setup wizard, hides battery icon and phone status bar, locks landscape, disables leftover phone apps). Wireless ADB and USB MTP stay off by default, and Backup/Restore locks out sensitive factory partitions.
+  - **Advanced Mode:** Unlocks granular per-feature provisioning toggles (including opt-in **Wireless ADB on port 5555** and **USB MTP + ADB**), ADB-only re-provisioning without reflashing, per-partition backup selection, and confirmed factory-partition restore.
+- **Live Pod Detection (USB & Wireless ADB):** Polls every 2 seconds for Pods in **Fastboot** or **Android (ADB)** mode. Includes a built-in **Wireless ADB** bar (`192.168.x.x:5555`) so you can install apps, tweak settings, or back up already-enclosed Pods over Wi-Fi without opening the case.
+- **Clean Install, Keep-Data Upgrade & Auto-Resume:** Flashes `boot`, `recovery`, and `system`, formats `userdata` and `cache` as `ext4` on clean installs, and runs a pass/fail verification checklist. **Never touches `persist`, `modem`, or `bt_firmware`**, preserving each Pod's factory MAC addresses and calibration.
+- **Vetted App Picker (33 apps):** Vanilla default checks only **Projectivy Launcher** and **Aptoide TV**. 31 additional vetted, actively maintained open-source or official upstream apps (`Just Video Player`, `Wholphin`, `TizenTubeCobalt`, `Nuvio`, `WG Tunnel`, `Termux`, `Tailscale`, `Syncthing`, `Home Assistant`, `Jellyfin`, `Nova Video Player`, `RetroArch`, `DuckStation`, `LocalSend`, `Material Files`, `Obtainium`, `F-Droid`, `FCast`, and more) are opt-in and downloaded straight from official upstream releases. Zero APKs are stored in this repository.
+- **SHA-256 Verified Backup & Restore:** Back up stock or customized partitions over ADB root with a `SHA-256` manifest (`backup-manifest.json`), and restore over Fastboot with automatic `SHA-256` verification before writing.
 
-## Unsigned Binary Note (SmartScreen / Gatekeeper)
+## Step-by-Step Walkthrough
 
-Prebuilt release binaries are open-source and unsigned (no paid Authenticode or Apple Developer certificate):
-- **Windows:** If Microsoft Defender SmartScreen shows *"Windows protected your PC"*, click **More info -> Run anyway** (or build from source below).
-- **macOS:** Right-click `PodPatcher` and choose **Open** (or build from source below).
+### 1. Prepare your OS images
+Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-los22-recovery-signed.img`, `pod-los22-system.simg`) by following **[Solstice-Pod-TV `docs/BUILD.md`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV/blob/main/docs/BUILD.md)**, and keep them in a local folder (for example `out/images`).
+
+### 2. Launch Pod Patcher & run Self-Checks
+1. Open **PodPatcher** (`PodPatcher.exe` on Windows, `PodPatcher` on macOS/Linux).
+2. Check the **Live Self-Checks** panel in the left sidebar:
+   - If `adb`/`fastboot` shows missing, click **Download Platform Tools** once. Pod Patcher downloads Google's official zip and extracts it to a space-free path automatically.
+   - Open the **Paths & Settings** tab and set **OS Images Folder** to the folder containing your three built `.img`/`.simg` files, plus an **APKs Folder** and **Backups Folder** if you want custom locations.
+
+### 3. Put your Solstice Pod Gen3 into Fastboot mode
+1. Follow the teardown steps in **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV#teardown--flashing-walkthrough)** to open the bottom cover (4 screws under the rubber feet) and access the internal **`VOL-` (`S3`)** button next to the front USB-C port.
+2. Connect a **USB-C data cable** from the Pod's **front USB-C port** to your computer.
+3. Hold **`VOL-` (`S3`)**, plug in **12 V power** (or PoE+), keep holding for **3 to 5 seconds**, then release.
+4. Within 2 seconds, your Pod should appear in the **Connected Pods** bar as `FASTBOOT`.
+   - *Windows driver note:* If Pod Patcher shows a yellow Windows USB driver banner (`VID_18D1&PID_D00D`), open **Device Manager**, right-click the unknown Android device, and choose **Update driver -> Browse my computer -> Let me pick -> Android Bootloader Interface** (from the Google USB Driver).
+
+### 4. *(Optional)* Pick & download TV apps
+1. Open the **App Picker** tab.
+2. Keep the clean Vanilla default (**Projectivy Launcher** + **Aptoide TV**) or check any additional apps you want installed.
+3. Click **Download Selected to APKs Folder**. Pod Patcher fetches the latest official upstream APKs into your local cache folder so they can be installed automatically after flashing (or pushed anytime to an already-running Pod).
+
+### 5. Flash Android 15 TV
+1. Make sure **OS Target** in the sidebar is set to **Android 15 TV (Active)** and your Pod is selected in **Connected Pods**.
+2. Open the **Install & Upgrade** tab:
+   - **Start Clean Install / Resume:** Use for stock Pods or fresh installs. Flashes `boot`, `recovery`, and `system`, formats `userdata` and `cache`, boots into Android 15, applies TV defaults, installs your cached APKs, and runs a pass/fail verification checklist.
+   - **Upgrade OS (Keep Data):** Use on already-converted Pods to update `boot`, `recovery`, and `system` without wiping user apps or settings.
+3. Watch the live log pane until the verification summary reports all checks passed. You can now reassemble the Pod and connect **`HDMI 1`** to your 4K TV.
+
+### 6. Manage already-enclosed Pods over Wireless ADB (Optional)
+If you enabled **Wireless ADB (port 5555)** in **Advanced Mode**:
+1. Enter the Pod's LAN IP (for example `192.168.x.x:5555`) in the **Wireless ADB** bar and click **Connect**.
+2. Once connected, you can install additional apps from the **App Picker** tab, run **Backup & Restore**, or apply provisioning tweaks without touching the USB-C cable.
+
+### 7. Backup & Restore
+- Open the **Backup & Restore** tab to dump partitions (`boot`, `recovery`, `persist`, `modem`, `bluetooth`, and more in Advanced Mode) with an automatic `SHA-256` manifest (`backup-manifest.json`).
+- Restoring verifies every file's `SHA-256` checksum before flashing and keeps sensitive factory partitions locked unless you explicitly switch to **Advanced Mode** and confirm.
 
 ## Building from Source
 
@@ -46,7 +82,7 @@ Prebuilt release binaries are open-source and unsigned (no paid Authenticode or 
 cargo build --release
 ```
 
-The standalone executable is written to `target/release/PodPatcher` (or `target/release/PodPatcher.exe` on Windows).
+The standalone executable is written to `target/release/PodPatcher` (or `target/release/PodPatcher.exe` on Windows). On Windows, if your checkout path is deep, set `CARGO_TARGET_DIR=%TEMP%\pod-patcher-target` before building to avoid Windows path-length linker limits.
 
 ## License
 
