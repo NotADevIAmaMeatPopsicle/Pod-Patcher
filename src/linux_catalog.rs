@@ -124,7 +124,7 @@ chown -R pod:pod /home/pod/.config/xfce4
             port_hint: "Daemon",
             desc: "Docker Engine + docker-compose plugin (automatically installed if any Docker Stack below is checked).",
             apt_pkgs: &["docker.io", "docker-compose"],
-            install_script: "usermod -aG docker pod || true\nsystemctl enable --now docker || true",
+            install_script: "update-alternatives --set iptables /usr/sbin/iptables-legacy || true\nupdate-alternatives --set ip6tables /usr/sbin/ip6tables-legacy || true\nusermod -aG docker pod || true\nsystemctl reset-failed docker || true\nsystemctl enable --now docker || true",
         },
         LinuxItem {
             id: "tailscale",
@@ -422,7 +422,10 @@ pub fn build_linux_provision_script(selected_ids: &[String]) -> String {
         out.push_str(&format!("apt-get install -y {}\n", apt_pkgs.join(" ")));
     }
     if needs_docker {
+        out.push_str("update-alternatives --set iptables /usr/sbin/iptables-legacy || true\n");
+        out.push_str("update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy || true\n");
         out.push_str("usermod -aG docker pod || true\n");
+        out.push_str("systemctl reset-failed docker || true\n");
         out.push_str("systemctl enable --now docker || true\n");
     }
     for item in &chosen {
