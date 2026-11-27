@@ -5,8 +5,9 @@ mod catalog;
 
 use backend::{
     save_config, spawn_app_job, spawn_backup, spawn_download_platform_tools,
-    spawn_install_or_upgrade, spawn_quick_action, spawn_restore, spawn_wifi_adb_connect,
-    start_poller, DeviceMode, JobStatus, LogLevel, SharedState,
+    spawn_install_or_upgrade, spawn_linux_action, spawn_quick_action, spawn_restore,
+    spawn_wifi_adb_connect, start_poller, DeviceMode, JobStatus, LinuxFlavor, LogLevel,
+    SharedState,
 };
 use catalog::catalog;
 use eframe::egui::{self, Color32, RichText, Rounding, Stroke, Vec2};
@@ -26,7 +27,8 @@ enum Tab {
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum OsTarget {
     Android15Tv,
-    LinuxDockerWip,
+    LinuxDesktop,
+    LinuxServer,
     WindowsArm64Wip,
 }
 
@@ -215,18 +217,20 @@ impl eframe::App for PodToolApp {
                 });
                 ui.add_space(10.0);
 
-                // OS Target selector (Android 15 active; Linux/Docker & Windows ARM64 WIP)
+                // OS Target selector (Android 15 + Mainline Linux 6.12 active; Windows ARM64 WIP)
                 ui.label(RichText::new("OS TARGET").size(10.5).strong().weak());
                 egui::ComboBox::from_id_salt("os_target")
                     .width(205.0)
                     .selected_text(match self.os_target {
                         OsTarget::Android15Tv => "Android 15 TV (Active)",
-                        OsTarget::LinuxDockerWip => "Linux / Docker (Work in Progress)",
+                        OsTarget::LinuxDesktop => "Linux Desktop (Debian 12 XFCE)",
+                        OsTarget::LinuxServer => "Linux Server (Debian 12 + Docker)",
                         OsTarget::WindowsArm64Wip => "Windows ARM64 (Work in Progress)",
                     })
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut self.os_target, OsTarget::Android15Tv, "Android 15 TV (Active)");
-                        ui.selectable_value(&mut self.os_target, OsTarget::LinuxDockerWip, "Linux / Docker (Work in Progress)");
+                        ui.selectable_value(&mut self.os_target, OsTarget::LinuxDesktop, "Linux Desktop (Debian 12 XFCE)");
+                        ui.selectable_value(&mut self.os_target, OsTarget::LinuxServer, "Linux Server (Debian 12 + Docker)");
                         ui.selectable_value(&mut self.os_target, OsTarget::WindowsArm64Wip, "Windows ARM64 (Work in Progress)");
                     });
                 ui.add_space(14.0);
@@ -487,13 +491,65 @@ impl eframe::App for PodToolApp {
 
                 ui.add_space(12.0);
 
-                if self.os_target == OsTarget::LinuxDockerWip {
+                if self.os_target == OsTarget::LinuxDesktop || self.os_target == OsTarget::LinuxServer {
+                    let flavor = if self.os_target == OsTarget::LinuxDesktop {
+                        LinuxFlavor::Desktop
+                    } else {
+                        LinuxFlavor::Server
+                    };
+                    let img_dir = PathBuf::from(&cfg_snap.images_dir);
+                    let has_boot = img_dir.join("pod-linux612-boot-signed.img").is_file();
+                    let has_rootfs = img_dir.join(flavor.rootfs_filename()).is_file();
+                    let has_dev = active_dev.is_some();
+
                     card_frame(dark).show(ui, |ui| {
-                        ui.label(RichText::new("Linux / Docker Target (Work in Progress)").size(16.0).strong());
+                        ui.label(RichText::new(format!("{} — Mainline Linux 6.12 LTS", flavor.label())).size(16.0).strong());
                         ui.add_space(6.0);
-                        ui.label("Mainline Linux 6.12 LTS bring-up is actively underway on SP8096 hardware (SMP, HDMI simple-framebuffer, and USB-C gadget verified on RAM-boot). Full peripheral bring-up (eMMC, Gigabit Ethernet, Wi-Fi, and native Docker Engine) is in progress.");
+                        ui.label(match flavor {
+                            LinuxFlavor::Desktop => "Debian 12 (Bookworm) ARM64 with XFCE4 desktop, hardware-accelerated Adreno 530 GPU (Mesa freedreno FD530), Dual HDMI (Edge HDMI 1 + Middle HDMI 2 ADV7533), HDMI audio, Venus 4K codec, Wi-Fi, Bluetooth 4.2, Gigabit Ethernet, USB 3.0, and Chromium.",
+                            LinuxFlavor::Server => "Headless Debian 12 (Bookworm) ARM64 server with SSH, Gigabit Ethernet, QCA6174A Wi-Fi, Bluetooth 4.2, Venus 4K codec, USB-C COM serial console, and Docker Engine pre-installed.",
+                        });
                         ui.add_space(6.0);
-                        ui.label(RichText::new("Switch OS Target back to Android 15 TV in the sidebar to flash or manage TV Pods today.").weak());
+                        ui.label(RichText::new("Never touches persist, modem, or bt_firmware. Switching back to Android 15 TV is always 100% reversible.").weak());
+                        ui.add_space(10.0);
+
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(if has_boot { "OK" } else { "MISSING" }).strong().color(if has_boot { moss } else { amber }));
+                            ui.label("pod-linux612-boot-signed.img");
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(if has_rootfs { "OK" } else { "MISSING" }).strong().color(if has_rootfs { moss } else { amber }));
+                            ui.label(flavor.rootfs_filename());
+                        });
+                        ui.add_space(10.0);
+
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.add_enabled(
+                                !busy && has_dev && has_boot,
+                                egui::Button::new(RichText::new("RAM-Boot Test (Safe, No Flash)").color(Color32::WHITE))
+                                    .fill(pond)
+                                    .min_size(Vec2::new(220.0, 34.0)),
+                            ).clicked() {
+                                if let Some(ref d) = active_dev {
+                                    spawn_linux_action(Arc::clone(&self.state), d.serial.clone(), d.mode.clone(), flavor, true);
+                                }
+                            }
+                            if ui.add_enabled(
+                                !busy && has_dev && has_boot && has_rootfs,
+                                egui::Button::new(RichText::new("Flash Persistent Linux to eMMC").color(Color32::WHITE))
+                                    .fill(moss)
+                                    .min_size(Vec2::new(230.0, 34.0)),
+                            ).clicked() {
+                                if let Some(ref d) = active_dev {
+                                    spawn_linux_action(Arc::clone(&self.state), d.serial.clone(), d.mode.clone(), flavor, false);
+                                }
+                            }
+                        });
+                        ui.add_space(10.0);
+                        ui.label(RichText::new(format!(
+                            "Access after boot: Dual HDMI (Edge HDMI 1 + Middle HDMI 2 TV w/ audio) | USB-C COM serial (ttyGS0) | SSH: pod@{}.local (password: pod)",
+                            flavor.hostname()
+                        )).size(11.5).weak());
                     });
                     return;
                 }

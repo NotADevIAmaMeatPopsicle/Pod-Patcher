@@ -16,9 +16,9 @@ Companion GUI tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPop
 | :---: | :---: |
 | ![Pod Patcher Install and Upgrade tab showing Connected Pods, Wireless ADB, Live Self-Checks, and Clean Install controls](assets/screenshot-install.png) | ![Pod Patcher App Picker tab showing vetted open-source and official upstream TV apps](assets/screenshot-apps.png) |
 
-<p align="center">
-  <img src="assets/screenshot-backup.png" alt="Pod Patcher Backup and Restore tab with SHA-256 verification and factory partition safety lock" width="760">
-</p>
+| Backup & Restore (SHA-256 Verified) | Mainline Linux 6.12 LTS (Debian 12 XFCE on SP8096) |
+| :---: | :---: |
+| ![Pod Patcher Backup and Restore tab with SHA-256 verification and factory partition safety lock](assets/screenshot-backup.png) | ![Debian 12 XFCE4 running live on SP8096 Mainline Linux 6.12.22 LTS with Adreno 530 FD530, HDMI audio, Venus 4K, Bluetooth 4.2, Wi-Fi, and Chromium](assets/screenshot-linux-desktop.png) |
 
 ## Download
 
@@ -33,7 +33,8 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 | OS Target | Status | Notes |
 | --- | --- | --- |
 | **Android 15 TV** (`LineageOS 22.2`) | **Active** | Full clean install, keep-data upgrade, backup/restore, and 33-app vetted App Picker for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** |
-| **Linux / Docker** (`Mainline 6.12 LTS`) | **Work in Progress** | Mainline Linux 6.12 LTS boots on SP8096 hardware via RAM-boot; full peripheral & Docker Engine support in progress |
+| **Linux Desktop** (`Debian 12 XFCE` / `Mainline 6.12 LTS`) | **Active** | Hardware-verified Adreno 530 GPU (Mesa `freedreno FD530`), Dual HDMI (Edge HDMI 1 + Middle HDMI 2 `ADV7533`), audible stereo TV HDMI audio, Venus 4K codec, QCA6174A Wi-Fi, Bluetooth 4.2, Gigabit Ethernet, USB 3.0, Chromium, clean `qcom,pshold` reboot, safe RAM-boot & persistent eMMC install |
+| **Linux Server** (`Debian 12 + Docker` / `Mainline 6.12 LTS`) | **Active** | Headless Debian 12 ARM64 with SSH, Gigabit Ethernet, QCA6174A Wi-Fi, Bluetooth 4.2, Venus 4K codec, USB-C COM serial console (`ttyGS0`), and Docker Engine pre-installed |
 | **Windows ARM64** | **Work in Progress** | Experimental APQ8096 UEFI / driver research; not ready for flashing yet |
 
 ## Main Features
@@ -76,6 +77,13 @@ Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-
    - **Start Clean Install / Resume:** Use for stock Pods or fresh installs. Flashes `boot`, `recovery`, and `system`, formats `userdata` and `cache`, boots into Android 15, applies TV defaults, installs your cached APKs, and runs a pass/fail verification checklist.
    - **Upgrade OS (Keep Data):** Use on already-converted Pods to update `boot`, `recovery`, and `system` without wiping user apps or settings.
 3. Watch the live log pane until the verification summary reports all checks passed. You can now reassemble the Pod and connect **`HDMI 1`** to your 4K TV.
+
+### 5b. Or run Mainline Linux 6.12 LTS (Desktop or Server)
+1. Switch **OS Target** in the sidebar to **Linux Desktop (Debian 12 XFCE)** or **Linux Server (Debian 12 + Docker)** and point **OS Images Folder** at your `out-linux612` folder (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`).
+2. Choose either:
+   - **RAM-Boot Test (Safe, No Flash):** Boots Mainline Linux 6.12 straight into RAM via `fastboot boot` (mounts a `LABEL=SP8096_ROOT` USB 3.0 drive if plugged in, leaving Android 15 TV on eMMC completely untouched).
+   - **Flash Persistent Linux to eMMC:** Flashes only `boot` and `system` (`persist`, `modem`, and `bt_firmware` are never touched, so switching back to Android 15 TV is always reversible).
+3. After boot, log in on Dual HDMI (`pod` / `pod`), connect over SSH (`pod@sp8096-desktop.local` or `pod@sp8096-server.local`), or use the front USB-C COM serial console (`ttyGS0`).
 
 ### 6. Manage already-enclosed Pods over Wireless ADB (Optional)
 If you enabled **Wireless ADB (port 5555)** in **Advanced Mode**:

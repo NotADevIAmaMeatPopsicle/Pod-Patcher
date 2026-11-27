@@ -950,6 +950,104 @@ pub fn spawn_install_or_upgrade(
     });
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinuxFlavor {
+    Desktop,
+    Server,
+}
+
+impl LinuxFlavor {
+    pub fn label(self) -> &'static str {
+        match self {
+            LinuxFlavor::Desktop => "Linux Desktop (Debian 12 XFCE)",
+            LinuxFlavor::Server => "Linux Server (Debian 12 + Docker)",
+        }
+    }
+
+    pub fn rootfs_filename(self) -> &'static str {
+        match self {
+            LinuxFlavor::Desktop => "pod-linux612-desktop-rootfs.simg",
+            LinuxFlavor::Server => "pod-linux612-server-rootfs.simg",
+        }
+    }
+
+    pub fn hostname(self) -> &'static str {
+        match self {
+            LinuxFlavor::Desktop => "sp8096-desktop",
+            LinuxFlavor::Server => "sp8096-server",
+        }
+    }
+}
+
+pub fn spawn_linux_action(
+    state: Arc<Mutex<SharedState>>,
+    serial: String,
+    mode: DeviceMode,
+    flavor: LinuxFlavor,
+    ram_boot_only: bool,
+) {
+    let label = if ram_boot_only {
+        format!("RAM-booting Mainline Linux 6.12 on Pod {} (safe, no flash)...", serial)
+    } else {
+        format!("Installing {} on Pod {}...", flavor.label(), serial)
+    };
+    if !begin_job(&state, &label) {
+        return;
+    }
+    thread::spawn(move || {
+        let res = (|| -> Result<(), String> {
+            let (cfg, adb, fb) = {
+                let s = state.lock().unwrap();
+                (s.config.clone(), s.checks.adb_path.clone(), s.checks.fastboot_path.clone())
+            };
+            let fb = fb.ok_or("Fastboot not found. Download Platform Tools first.")?;
+            let dir = Path::new(&cfg.images_dir);
+            let boot = dir.join("pod-linux612-boot-signed.img");
+            if !boot.is_file() {
+                return Err(format!("Missing Linux boot image: {}", boot.display()));
+            }
+            let rootfs = dir.join(flavor.rootfs_filename());
+            if !ram_boot_only && !rootfs.is_file() {
+                return Err(format!("Missing Linux rootfs image: {}", rootfs.display()));
+            }
+
+            if mode != DeviceMode::Fastboot {
+                let adb = adb.ok_or("Pod is not in Fastboot and ADB is unavailable. Put Pod in Fastboot (hold VOL- on power-on).")?;
+                set_step(&state, 0.08, "Rebooting Pod into fastboot...");
+                let _ = run_capture(&adb, &["-s", &serial, "reboot", "bootloader"]);
+                thread::sleep(Duration::from_secs(7));
+            }
+
+            if ram_boot_only {
+                set_step(&state, 0.50, "Sending pod-linux612-boot-signed.img via fastboot boot...");
+                run_stream(&state, &fb, &["-s", &serial, "boot", &boot.to_string_lossy()])?;
+                state.lock().unwrap().push_log(
+                    LogLevel::Ok,
+                    "Mainline Linux 6.12 RAM-booted cleanly (eMMC untouched). Check edge HDMI 1 (1080p60) or USB-C COM serial console.",
+                );
+                return Ok(());
+            }
+
+            set_step(&state, 0.20, "Flashing boot (pod-linux612-boot-signed.img)...");
+            run_stream(&state, &fb, &["-s", &serial, "flash", "boot", &boot.to_string_lossy()])?;
+            set_step(&state, 0.65, format!("Flashing system ({})...", flavor.rootfs_filename()));
+            run_stream(&state, &fb, &["-s", &serial, "flash", "system", &rootfs.to_string_lossy()])?;
+            set_step(&state, 0.90, "Rebooting into Mainline Linux 6.12...");
+            run_stream(&state, &fb, &["-s", &serial, "reboot"])?;
+            state.lock().unwrap().push_log(
+                LogLevel::Ok,
+                format!(
+                    "{} installed! Connect edge HDMI 1 (1080p60) or SSH to pod@{}.local (password: pod). Factory partitions (persist/modem/bt_firmware) were untouched.",
+                    flavor.label(),
+                    flavor.hostname()
+                ),
+            );
+            Ok(())
+        })();
+        finish_job(&state, res);
+    });
+}
+
 pub fn spawn_backup(state: Arc<Mutex<SharedState>>, serial: String, partitions: Vec<String>) {
     if !begin_job(&state, &format!("Backing up partitions from {}...", serial)) {
         return;
