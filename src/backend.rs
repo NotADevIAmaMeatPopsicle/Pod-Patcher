@@ -1,4 +1,5 @@
 use crate::catalog::{catalog, download_to_file, resolve_download_url};
+use crate::linux_catalog::build_linux_provision_script;
 use chrono::Local;
 use directories::ProjectDirs;
 use regex::Regex;
@@ -6,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -1308,5 +1309,172 @@ pub fn spawn_quick_action(state: Arc<Mutex<SharedState>>, serial: String, action
             Ok(msg) => s.push_log(LogLevel::Ok, format!("{}: {}", action, if msg.is_empty() { "OK" } else { &msg })),
             Err(e) => s.push_log(LogLevel::Error, format!("{} failed: {}", action, e)),
         }
+    });
+}
+
+fn run_ssh_stream(
+    state: &Arc<Mutex<SharedState>>,
+    host: &str,
+    user: &str,
+    password: &str,
+    remote_cmd: &str,
+    stdin_script: Option<&str>,
+) -> Result<(), String> {
+    let askpass_path = if cfg!(target_os = "windows") {
+        std::env::temp_dir().join(format!("podpatcher-askpass-{}.cmd", std::process::id()))
+    } else {
+        std::env::temp_dir().join(format!("podpatcher-askpass-{}.sh", std::process::id()))
+    };
+    if cfg!(target_os = "windows") {
+        fs::write(&askpass_path, "@echo off\r\necho %POD_SSH_PASS%\r\n")
+            .map_err(|e| format!("Failed to create SSH_ASKPASS helper: {}", e))?;
+    } else {
+        fs::write(&askpass_path, "#!/bin/sh\nprintf '%s\\n' \"$POD_SSH_PASS\"\n")
+            .map_err(|e| format!("Failed to create SSH_ASKPASS helper: {}", e))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&askpass_path, fs::Permissions::from_mode(0o700));
+        }
+    }
+
+    let target = format!("{}@{}", user.trim(), host.trim());
+    let mut cmd = Command::new("ssh");
+    cmd.args([
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
+        "-o",
+        "ConnectTimeout=10",
+        &target,
+        remote_cmd,
+    ]);
+    cmd.env("POD_SSH_PASS", password);
+    cmd.env("SSH_ASKPASS", &askpass_path);
+    cmd.env("SSH_ASKPASS_REQUIRE", "force");
+    cmd.env("DISPLAY", "podpatcher");
+    cmd.stdin(if stdin_script.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    });
+    cmd.stdout(Stdio::piped());
+    cmd.stderr(Stdio::piped());
+    #[cfg(target_os = "windows")]
+    cmd.creation_flags(0x08000000);
+
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = fs::remove_file(&askpass_path);
+            return Err(format!("Failed to launch native ssh: {}", e));
+        }
+    };
+
+    if let Some(script) = stdin_script {
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(script.as_bytes());
+        }
+    }
+
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let st_out = Arc::clone(state);
+    let t_out = thread::spawn(move || {
+        if let Some(out) = stdout {
+            for line in BufReader::new(out).lines().flatten() {
+                if !line.trim().is_empty() {
+                    st_out.lock().unwrap().push_log(LogLevel::Info, line);
+                }
+            }
+        }
+    });
+    let st_err = Arc::clone(state);
+    let t_err = thread::spawn(move || {
+        if let Some(err) = stderr {
+            for line in BufReader::new(err).lines().flatten() {
+                if !line.trim().is_empty() && !line.contains("Permanently added") {
+                    st_err.lock().unwrap().push_log(LogLevel::Warn, line);
+                }
+            }
+        }
+    });
+
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let _ = t_out.join();
+    let _ = t_err.join();
+    let _ = fs::remove_file(&askpass_path);
+
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("SSH exited with status {}", status))
+    }
+}
+
+pub fn spawn_linux_ssh_test(
+    state: Arc<Mutex<SharedState>>,
+    host: String,
+    user: String,
+    password: String,
+) {
+    if !begin_job(&state, &format!("Testing SSH connection to {}@{}...", user, host)) {
+        return;
+    }
+    thread::spawn(move || {
+        let res = (|| -> Result<(), String> {
+            set_step(&state, 0.4, format!("Connecting to {}@{}...", user, host));
+            run_ssh_stream(
+                &state,
+                &host,
+                &user,
+                &password,
+                "uname -a && hostname && df -h / | tail -n 1",
+                None,
+            )?;
+            state.lock().unwrap().push_log(
+                LogLevel::Ok,
+                format!("SSH connection to {}@{} verified!", user, host),
+            );
+            Ok(())
+        })();
+        finish_job(&state, res);
+    });
+}
+
+pub fn spawn_linux_software_job(
+    state: Arc<Mutex<SharedState>>,
+    host: String,
+    user: String,
+    password: String,
+    selected_ids: Vec<String>,
+) {
+    if selected_ids.is_empty() {
+        state
+            .lock()
+            .unwrap()
+            .push_log(LogLevel::Warn, "Check at least one Linux package or Docker stack first.");
+        return;
+    }
+    if !begin_job(
+        &state,
+        &format!("Provisioning {} Linux item(s) on {}@{}...", selected_ids.len(), user, host),
+    ) {
+        return;
+    }
+    thread::spawn(move || {
+        let res = (|| -> Result<(), String> {
+            let script = build_linux_provision_script(&selected_ids);
+            set_step(&state, 0.15, format!("Uploading & running provisioner on {}@{}...", user, host));
+            run_ssh_stream(&state, &host, &user, &password, "sudo bash -s", Some(&script))?;
+            set_step(&state, 0.95, "Provisioning complete!");
+            state.lock().unwrap().push_log(
+                LogLevel::Ok,
+                format!("Installed {} Linux package(s)/stack(s) on {}!", selected_ids.len(), host),
+            );
+            Ok(())
+        })();
+        finish_job(&state, res);
     });
 }

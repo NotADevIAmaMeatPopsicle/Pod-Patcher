@@ -2,14 +2,16 @@
 
 mod backend;
 mod catalog;
+mod linux_catalog;
 
 use backend::{
     save_config, spawn_app_job, spawn_backup, spawn_download_platform_tools,
-    spawn_install_or_upgrade, spawn_linux_action, spawn_quick_action, spawn_restore,
-    spawn_wifi_adb_connect, start_poller, DeviceMode, JobStatus, LinuxFlavor, LogLevel,
-    SharedState,
+    spawn_install_or_upgrade, spawn_linux_action, spawn_linux_software_job,
+    spawn_linux_ssh_test, spawn_quick_action, spawn_restore, spawn_wifi_adb_connect,
+    start_poller, DeviceMode, JobStatus, LinuxFlavor, LogLevel, SharedState,
 };
 use catalog::catalog;
+use linux_catalog::{build_linux_provision_script, linux_catalog, LinuxItemKind};
 use eframe::egui::{self, Color32, RichText, Rounding, Stroke, Vec2};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -40,6 +42,10 @@ struct PodToolApp {
     wifi_ip_input: String,
     install_apps_on_flash: bool,
     selected_app_ids: HashSet<String>,
+    selected_linux_ids: HashSet<String>,
+    linux_ssh_host: String,
+    linux_ssh_user: String,
+    linux_ssh_pass: String,
     force_redownload: bool,
     bk_boot: bool,
     bk_recovery: bool,
@@ -63,6 +69,12 @@ impl PodToolApp {
                 selected_app_ids.insert(app.id.to_string());
             }
         }
+        let mut selected_linux_ids = HashSet::new();
+        for item in linux_catalog() {
+            if item.desktop_default {
+                selected_linux_ids.insert(item.id.to_string());
+            }
+        }
         let wifi_ip_input = state.lock().unwrap().config.last_wifi_adb_ip.clone();
         Self {
             state,
@@ -72,6 +84,10 @@ impl PodToolApp {
             wifi_ip_input,
             install_apps_on_flash: true,
             selected_app_ids,
+            selected_linux_ids,
+            linux_ssh_host: "sp8096-desktop.local".into(),
+            linux_ssh_user: "pod".into(),
+            linux_ssh_pass: "pod".into(),
             force_redownload: false,
             bk_boot: true,
             bk_recovery: true,
@@ -239,7 +255,14 @@ impl eframe::App for PodToolApp {
                 ui.add_space(4.0);
                 for (t, lbl) in [
                     (Tab::Install, "Install & Upgrade"),
-                    (Tab::Apps, "App Picker"),
+                    (
+                        Tab::Apps,
+                        if self.os_target == OsTarget::LinuxDesktop || self.os_target == OsTarget::LinuxServer {
+                            "Linux Apps & Docker"
+                        } else {
+                            "App Picker"
+                        },
+                    ),
                     (Tab::Backup, "Backup & Restore"),
                     (Tab::Settings, "Paths & Settings"),
                 ] {
@@ -624,6 +647,114 @@ impl eframe::App for PodToolApp {
                         });
                     }
                     Tab::Apps => {
+                        if self.os_target == OsTarget::LinuxDesktop || self.os_target == OsTarget::LinuxServer {
+                            card_frame(dark).show(ui, |ui| {
+                                ui.label(RichText::new("Linux Software & Docker Stack Picker (Debian 12 ARM64)").size(15.5).strong());
+                                ui.label(RichText::new("Select vetted APT packages, desktop apps, and 1-click Docker Compose stacks (deployed into ~/stacks/) to install on your Pod over SSH.").size(12.0).weak());
+                                ui.add_space(8.0);
+
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label("SSH Host/IP:");
+                                    ui.add(egui::TextEdit::singleline(&mut self.linux_ssh_host).desired_width(175.0));
+                                    ui.label("User:");
+                                    ui.add(egui::TextEdit::singleline(&mut self.linux_ssh_user).desired_width(60.0));
+                                    ui.label("Pass:");
+                                    ui.add(egui::TextEdit::singleline(&mut self.linux_ssh_pass).password(true).desired_width(70.0));
+                                    if ui.add_enabled(!busy && !self.linux_ssh_host.trim().is_empty(), egui::Button::new("Test SSH")).clicked() {
+                                        spawn_linux_ssh_test(
+                                            Arc::clone(&self.state),
+                                            self.linux_ssh_host.clone(),
+                                            self.linux_ssh_user.clone(),
+                                            self.linux_ssh_pass.clone(),
+                                        );
+                                    }
+                                });
+                                ui.add_space(8.0);
+
+                                let all_linux = linux_catalog();
+                                ui.horizontal_wrapped(|ui| {
+                                    if ui.button("Desktop Essentials").clicked() {
+                                        self.selected_linux_ids.clear();
+                                        for it in &all_linux { if it.desktop_default { self.selected_linux_ids.insert(it.id.to_string()); } }
+                                    }
+                                    if ui.button("Homelab Server + Docker").clicked() {
+                                        self.selected_linux_ids.clear();
+                                        for it in &all_linux { if it.server_default { self.selected_linux_ids.insert(it.id.to_string()); } }
+                                    }
+                                    if ui.button("Media Box (Kodi + Jellyfin)").clicked() {
+                                        self.selected_linux_ids.clear();
+                                        for id in ["chromium", "vlc", "kodi", "jellyfin", "bluetooth-audio", "tailscale"] {
+                                            self.selected_linux_ids.insert(id.to_string());
+                                        }
+                                    }
+                                    if ui.button("Clear All").clicked() {
+                                        self.selected_linux_ids.clear();
+                                    }
+                                });
+                                ui.add_space(8.0);
+
+                                let mut by_cat: BTreeMap<&str, Vec<_>> = BTreeMap::new();
+                                for item in &all_linux {
+                                    by_cat.entry(item.category).or_default().push(item);
+                                }
+
+                                for (cname, list) in by_cat {
+                                    ui.label(RichText::new(cname).strong().color(moss).size(13.5));
+                                    ui.separator();
+                                    for item in list {
+                                        let mut checked = self.selected_linux_ids.contains(item.id);
+                                        ui.horizontal(|ui| {
+                                            if ui.checkbox(&mut checked, RichText::new(item.name).strong()).changed() {
+                                                if checked { self.selected_linux_ids.insert(item.id.to_string()); } else { self.selected_linux_ids.remove(item.id); }
+                                            }
+                                            let (badge, col) = match item.kind {
+                                                LinuxItemKind::DockerStack => ("Docker", pond),
+                                                LinuxItemKind::ShellScript => ("Upstream", Color32::from_rgb(120, 90, 45)),
+                                                LinuxItemKind::Apt => ("APT", moss),
+                                            };
+                                            pill(ui, badge, col, Color32::WHITE);
+                                            ui.label(RichText::new(item.port_hint).size(11.0).weak());
+                                        });
+                                        ui.label(RichText::new(format!("    {}", item.desc)).size(11.5).weak());
+                                        ui.add_space(3.0);
+                                    }
+                                    ui.add_space(8.0);
+                                }
+
+                                let sel_vec: Vec<String> = self.selected_linux_ids.iter().cloned().collect();
+                                ui.horizontal_wrapped(|ui| {
+                                    if ui.add_enabled(
+                                        !busy && !sel_vec.is_empty() && !self.linux_ssh_host.trim().is_empty(),
+                                        egui::Button::new(RichText::new(format!("Install Selected ({}) on Pod via SSH", sel_vec.len())).color(Color32::WHITE))
+                                            .fill(moss)
+                                            .min_size(Vec2::new(260.0, 34.0)),
+                                    ).clicked() {
+                                        spawn_linux_software_job(
+                                            Arc::clone(&self.state),
+                                            self.linux_ssh_host.clone(),
+                                            self.linux_ssh_user.clone(),
+                                            self.linux_ssh_pass.clone(),
+                                            sel_vec.clone(),
+                                        );
+                                    }
+                                    if ui.add_enabled(
+                                        !sel_vec.is_empty(),
+                                        egui::Button::new(RichText::new("Copy Provisioning Script").color(Color32::WHITE))
+                                            .fill(pond)
+                                            .min_size(Vec2::new(190.0, 34.0)),
+                                    ).clicked() {
+                                        let script = build_linux_provision_script(&sel_vec);
+                                        ui.ctx().copy_text(script);
+                                        self.state.lock().unwrap().push_log(
+                                            LogLevel::Ok,
+                                            format!("Copied bash provisioning script for {} Linux item(s) to clipboard.", sel_vec.len()),
+                                        );
+                                    }
+                                });
+                            });
+                            return;
+                        }
+
                         card_frame(dark).show(ui, |ui| {
                             ui.label(RichText::new("App Picker (Official Upstream Releases)").size(15.5).strong());
                             ui.label(RichText::new("Vanilla default: Projectivy Launcher + Aptoide TV. All other vetted open-source/official apps are opt-in. Zero APKs are bundled in the repo.").size(12.0).weak());
