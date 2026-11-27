@@ -8,7 +8,7 @@
   Single-file, cross-platform native desktop app (Windows, macOS, Linux) for flashing, upgrading, backing up, and provisioning the <strong>Mersive Solstice Pod Gen3 (<code>SP8096</code>)</strong>.
 </p>
 
-Companion GUI tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** (Android 15 / LineageOS 22.2 for SP8096), built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
+Companion GUI tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** (Android 15 / LineageOS 22.2 and Mainline Linux 6.12 LTS for SP8096), built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
 
 ## Screenshots
 
@@ -81,11 +81,13 @@ Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-
 3. Watch the live log pane until the verification summary reports all checks passed. You can now reassemble the Pod and connect **`HDMI 1`** to your 4K TV.
 
 ### 5b. Or run Mainline Linux 6.12 LTS (Desktop or Server)
-1. Switch **OS Target** in the sidebar to **Linux Desktop (Debian 12 XFCE)** or **Linux Server (Debian 12 + Docker)** and point **OS Images Folder** at your `out-linux612` folder (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`).
-2. Choose either:
+1. Download the prebuilt Linux images (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`, or `pod-linux612-desktop-usb.img.gz` for USB RAM-boot) from **[Solstice-Pod-TV `linux-v0.1.0`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV/releases/tag/linux-v0.1.0)**.
+2. Switch **OS Target** in the sidebar to **Linux Desktop (Debian 12 XFCE)** or **Linux Server (Debian 12 + Docker)** and point **OS Images Folder** at your downloaded images folder.
+3. Choose either:
    - **RAM-Boot Test (Safe, No Flash):** Boots Mainline Linux 6.12 straight into RAM via `fastboot boot` (mounts a `LABEL=SP8096_ROOT` USB 3.0 drive if plugged in, leaving Android 15 TV on eMMC completely untouched).
-   - **Flash Persistent Linux to eMMC:** Flashes only `boot` and `system` (`persist`, `modem`, and `bt_firmware` are never touched, so switching back to Android 15 TV is always reversible).
-3. After boot, log in on Dual HDMI (`pod` / `pod`), connect over SSH (`pod@sp8096-desktop.local` or `pod@sp8096-server.local`), or use the front USB-C COM serial console (`ttyGS0`).
+   - **Flash Persistent Linux to eMMC:** Flashes only `boot` and `system` (`persist`, `modem`, and `bt_firmware` are never touched, so switching back to Android 15 TV is always reversible; both `.simg` images fit cleanly inside SP8096's `3072 MiB` `system` partition).
+4. After boot, log in on Dual HDMI (`pod` / `pod`), connect over SSH (`pod@sp8096-desktop.local` or `pod@sp8096-server.local`), or use the front USB-C COM serial console (`ttyGS0`).
+5. Open the **Linux Apps & Docker** tab, enter your Pod's LAN IP, and click **Install Selected via SSH** to push APT apps and 1-click Docker Compose stacks (`Portainer CE`, `Uptime Kuma`, `Home Assistant`, `Jellyfin`, `Homepage`, etc.) directly to `~/stacks/` (with `iptables-legacy` configured automatically).
 
 ### 6. Manage already-enclosed Pods over Wireless ADB (Optional)
 If you enabled **Wireless ADB (port 5555)** in **Advanced Mode**:
