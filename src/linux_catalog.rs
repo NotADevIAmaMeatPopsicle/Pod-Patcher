@@ -116,15 +116,15 @@ chown -R pod:pod /home/pod/.config/xfce4
         // 2. System & Networking
         LinuxItem {
             id: "docker-engine",
-            name: "Docker Engine + Compose",
+            name: "Docker CE + Compose v2",
             category: "2. System & Networking",
-            kind: LinuxItemKind::Apt,
+            kind: LinuxItemKind::ShellScript,
             desktop_default: false,
             server_default: true,
             port_hint: "Daemon",
-            desc: "Docker Engine + docker-compose plugin (automatically installed if any Docker Stack below is checked).",
-            apt_pkgs: &["docker.io", "docker-compose"],
-            install_script: "update-alternatives --set iptables /usr/sbin/iptables-legacy || true\nupdate-alternatives --set ip6tables /usr/sbin/ip6tables-legacy || true\nusermod -aG docker pod || true\nsystemctl reset-failed docker || true\nsystemctl enable --now docker || true",
+            desc: "Official Docker CE + Compose v2 plugin (zstd OCI support for Home Assistant & Swarm; auto-installed if any Docker Stack is checked).",
+            apt_pkgs: &["ca-certificates", "curl", "gnupg"],
+            install_script: "",
         },
         LinuxItem {
             id: "tailscale",
@@ -402,10 +402,13 @@ pub fn build_linux_provision_script(selected_ids: &[String]) -> String {
         .collect();
 
     let mut apt_pkgs: Vec<&str> = Vec::new();
-    let needs_docker = chosen.iter().any(|i| i.kind == LinuxItemKind::DockerStack);
+    let needs_docker = chosen
+        .iter()
+        .any(|i| i.kind == LinuxItemKind::DockerStack || i.id == "docker-engine");
     if needs_docker {
-        apt_pkgs.push("docker.io");
-        apt_pkgs.push("docker-compose");
+        for p in ["ca-certificates", "curl", "gnupg"] {
+            apt_pkgs.push(p);
+        }
     }
     for item in &chosen {
         for p in item.apt_pkgs {
@@ -422,16 +425,29 @@ pub fn build_linux_provision_script(selected_ids: &[String]) -> String {
         out.push_str(&format!("apt-get install -y {}\n", apt_pkgs.join(" ")));
     }
     if needs_docker {
-        out.push_str("update-alternatives --set iptables /usr/sbin/iptables-legacy || true\n");
-        out.push_str("update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy || true\n");
-        out.push_str("usermod -aG docker pod || true\n");
-        out.push_str("systemctl reset-failed docker || true\n");
-        out.push_str("systemctl enable --now docker || true\n");
+        out.push_str(
+            r#"echo '=== Installing official Docker CE + Compose v2 ==='
+if ! dpkg -s docker-ce >/dev/null 2>&1; then
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
+    chmod a+r /etc/apt/keyrings/docker.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list
+    apt-get update -y
+    apt-get remove -y docker.io docker-compose containerd runc || true
+    apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+fi
+update-alternatives --set iptables /usr/sbin/iptables-legacy || true
+update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy || true
+usermod -aG docker pod || true
+systemctl reset-failed containerd docker || true
+systemctl enable --now containerd docker || true
+"#,
+        );
     }
     for item in &chosen {
         if !item.install_script.trim().is_empty() {
             out.push_str(&format!("\necho '=== Configuring {} ==='\n", item.name));
-            out.push_str(item.install_script.trim());
+            out.push_str(&item.install_script.trim().replace("docker-compose ", "docker compose "));
             out.push('\n');
         }
     }
