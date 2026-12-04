@@ -8,7 +8,7 @@
   Single-file, cross-platform native desktop app (Windows, macOS, Linux) for flashing, upgrading, backing up, and provisioning the <strong>Mersive Solstice Pod Gen3 (<code>SP8096</code>)</strong>.
 </p>
 
-Companion GUI tool for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** (Android 15 / LineageOS 22.2 and Mainline Linux 6.12 LTS for SP8096), built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
+Companion GUI tool for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** (Android 15 / LineageOS 22.2) and **[Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux)** (Mainline Linux 6.12 LTS) for SP8096, built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
 
 ## Screenshots
 
@@ -32,7 +32,7 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 
 | OS Target | Status | Notes |
 | --- | --- | --- |
-| **Android 15 TV** (`LineageOS 22.2`) | **Active** | Full clean install, keep-data upgrade, backup/restore, and 33-app vetted App Picker for **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV)** |
+| **Android 15 TV** (`LineageOS 22.2`) | **Active** | Full clean install, keep-data upgrade, backup/restore, and 33-app vetted App Picker for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** |
 | **Linux Desktop** (`Debian 12 XFCE` / `Mainline 6.12 LTS`) | **Active** | Hardware-verified Adreno 530 GPU (Mesa `freedreno FD530`), Dual HDMI (Edge HDMI 1 + Middle HDMI 2 `ADV7533`), audible stereo TV HDMI audio, Venus 4K codec, QCA6174A Wi-Fi, Bluetooth 4.2, Gigabit Ethernet, USB 3.0, Chromium, clean `qcom,pshold` reboot, safe RAM-boot & persistent eMMC install |
 | **Linux Server** (`Debian 12 + Docker` / `Mainline 6.12 LTS`) | **Active** | Headless Debian 12 ARM64 with SSH, Gigabit Ethernet, QCA6174A Wi-Fi, Bluetooth 4.2, Venus 4K codec, USB-C COM serial console (`ttyGS0`), and Docker Engine pre-installed |
 | **Windows ARM64** | **Work in Progress** | Experimental APQ8096 UEFI / driver research; not ready for flashing yet |
@@ -53,7 +53,7 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 ## Step-by-Step Walkthrough
 
 ### 1. Prepare your OS images
-Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-los22-recovery-signed.img`, `pod-los22-system.simg`) by following **[Solstice-Pod-TV `docs/BUILD.md`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV/blob/main/docs/BUILD.md)**, and keep them in a local folder (for example `out/images`).
+Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-los22-recovery-signed.img`, `pod-los22-system.simg`) by following **[Solstice-Pod-Android `docs/BUILD.md`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/BUILD.md)**, and keep them in a local folder (for example `out/images`).
 
 ### 2. Launch Pod Patcher & run Self-Checks
 1. Open **PodPatcher** (`PodPatcher.exe` on Windows, `PodPatcher` on macOS/Linux).
@@ -62,7 +62,7 @@ Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-
    - Open the **Paths & Settings** tab and set **OS Images Folder** to the folder containing your three built `.img`/`.simg` files, plus an **APKs Folder** and **Backups Folder** if you want custom locations.
 
 ### 3. Put your Solstice Pod Gen3 into Fastboot mode
-1. Follow the teardown steps in **[Solstice-Pod-TV](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV#teardown--flashing-walkthrough)** to open the bottom cover (4 screws under the rubber feet) and access the internal **`VOL-` (`S3`)** button next to the front USB-C port.
+1. Follow the teardown steps in **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android#teardown--flashing-walkthrough)** to open the bottom cover (4 screws under the rubber feet) and access the internal **`VOL-` (`S3`)** button next to the front USB-C port.
 2. Connect a **USB-C data cable** from the Pod's **front USB-C port** to your computer.
 3. Hold **`VOL-` (`S3`)**, plug in **12 V power** (or PoE+), keep holding for **3 to 5 seconds**, then release.
 4. Within 2 seconds, your Pod should appear in the **Connected Pods** bar as `FASTBOOT`.
@@ -81,7 +81,7 @@ Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-
 3. Watch the live log pane until the verification summary reports all checks passed. You can now reassemble the Pod and connect **`HDMI 1`** to your 4K TV.
 
 ### 5b. Or run Mainline Linux 6.12 LTS (Desktop or Server)
-1. Download the prebuilt Linux images (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`, or `pod-linux612-desktop-usb.img.gz` for USB RAM-boot) from **[Solstice-Pod-TV `linux-v0.1.1`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-TV/releases/tag/linux-v0.1.1)**.
+1. Download the prebuilt Linux images (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`, or `pod-linux612-desktop-usb.img.gz` for USB RAM-boot) from **[Solstice-Pod-Android `linux-v0.1.1`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/releases/tag/linux-v0.1.1)**.
 2. Switch **OS Target** in the sidebar to **Linux Desktop (Debian 12 XFCE)** or **Linux Server (Debian 12 + Docker)** and point **OS Images Folder** at your downloaded images folder.
 3. Choose either:
    - **RAM-Boot Test (Safe, No Flash):** Boots Mainline Linux 6.12 straight into RAM via `fastboot boot` (mounts a `LABEL=SP8096_ROOT` USB 3.0 drive if plugged in, leaving Android 15 TV on eMMC completely untouched).
