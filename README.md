@@ -81,7 +81,7 @@ Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-
 3. Watch the live log pane until the verification summary reports all checks passed. You can now reassemble the Pod and connect **`HDMI 1`** to your 4K TV.
 
 ### 5b. Or run Mainline Linux 6.12 LTS (Desktop or Server)
-1. Download the prebuilt Linux images (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`, or `pod-linux612-desktop-usb.img.gz` for USB RAM-boot) from **[Solstice-Pod-Android `linux-v0.1.1`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/releases/tag/linux-v0.1.1)**.
+1. Download the prebuilt Linux images (`pod-linux612-boot-signed.img` + `pod-linux612-desktop-rootfs.simg` or `pod-linux612-server-rootfs.simg`, or `pod-linux612-desktop-usb.img.gz` for USB RAM-boot) from **[Solstice-Pod-Linux `linux-v0.1.1`](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux/releases/tag/linux-v0.1.1)**.
 2. Switch **OS Target** in the sidebar to **Linux Desktop (Debian 12 XFCE)** or **Linux Server (Debian 12 + Docker)** and point **OS Images Folder** at your downloaded images folder.
 3. Choose either:
    - **RAM-Boot Test (Safe, No Flash):** Boots Mainline Linux 6.12 straight into RAM via `fastboot boot` (mounts a `LABEL=SP8096_ROOT` USB 3.0 drive if plugged in, leaving Android 15 TV on eMMC completely untouched).
