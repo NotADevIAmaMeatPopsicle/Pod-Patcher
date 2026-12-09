@@ -186,45 +186,6 @@ chown -R pod:pod /home/pod/.config/xfce4
             apt_pkgs: &["btop", "htop", "tmux", "git", "curl", "vim", "i2c-tools", "pciutils"],
             install_script: "",
         },
-        LinuxItem {
-            id: "openpod",
-            name: "OpenPod Collaboration Server",
-            category: "2. System & Networking",
-            kind: LinuxItemKind::ShellScript,
-            desktop_default: false,
-            server_default: false,
-            port_hint: ":8080 / :8443",
-            desc: "Local wireless screen sharing, front HDMI-IN (TC358840), AirPlay, signage, BYOM USB, and Home Assistant MQTT server.",
-            apt_pkgs: &["git", "curl", "ca-certificates", "ffmpeg", "v4l-utils", "alsa-utils", "cec-utils"],
-            install_script: r#"
-apt-get install -y uxplay usbip || true
-GO_BIN=$(command -v go || true)
-if [ -x /usr/local/go/bin/go ]; then
-    GO_BIN=/usr/local/go/bin/go
-fi
-if [ -z "$GO_BIN" ] || ! "$GO_BIN" version | grep -qE 'go1\.(2[2-9]|[3-9][0-9])'; then
-    curl -fsSL https://go.dev/dl/go1.22.12.linux-arm64.tar.gz -o /tmp/go1.22.12.linux-arm64.tar.gz
-    rm -rf /usr/local/go
-    tar -C /usr/local -xzf /tmp/go1.22.12.linux-arm64.tar.gz
-    rm -f /tmp/go1.22.12.linux-arm64.tar.gz
-    GO_BIN=/usr/local/go/bin/go
-fi
-mkdir -p /home/pod/src
-if [ -d /home/pod/src/OpenPod/.git ]; then
-    git -C /home/pod/src/OpenPod pull --ff-only
-else
-    rm -rf /home/pod/src/OpenPod
-    git clone --depth 1 https://github.com/NotADevIAmaMeatPopsicle/OpenPod.git /home/pod/src/OpenPod
-fi
-(cd /home/pod/src/OpenPod && CGO_ENABLED=0 "$GO_BIN" build -trimpath -ldflags="-s -w" -o /usr/local/bin/openpod .)
-install -m 0755 /home/pod/src/OpenPod/deploy/openpod-kiosk.sh /usr/local/bin/openpod-kiosk.sh
-install -m 0644 /home/pod/src/OpenPod/deploy/openpod.service /etc/systemd/system/openpod.service
-usermod -aG video,audio pod || true
-chown -R pod:pod /home/pod/src
-systemctl daemon-reload
-systemctl enable --now openpod.service
-"#,
-        },
 
         // 3. Docker Stacks (1-Click Compose into ~/stacks/)
         LinuxItem {
@@ -428,29 +389,6 @@ chown -R pod:pod /home/pod/stacks/watchtower
 (cd /home/pod/stacks/watchtower && docker-compose up -d)
 "#,
         },
-        LinuxItem {
-            id: "openpod-fleet",
-            name: "OpenPod Fleet Controller",
-            category: "3. Docker Stacks (~/stacks/)",
-            kind: LinuxItemKind::DockerStack,
-            desktop_default: false,
-            server_default: false,
-            port_hint: ":8090",
-            desc: "Central web dashboard for managing multiple Linux 6.12 and Android 15 Pods running OpenPod.",
-            apt_pkgs: &["git"],
-            install_script: r#"
-mkdir -p /home/pod/stacks/openpod-fleet
-if [ -d /home/pod/stacks/openpod-fleet/repo/.git ]; then
-    git -C /home/pod/stacks/openpod-fleet/repo pull --ff-only
-else
-    rm -rf /home/pod/stacks/openpod-fleet/repo
-    git clone --depth 1 https://github.com/NotADevIAmaMeatPopsicle/OpenPod.git /home/pod/stacks/openpod-fleet/repo
-fi
-mkdir -p /home/pod/stacks/openpod-fleet/repo/fleet/data
-chown -R pod:pod /home/pod/stacks/openpod-fleet
-(cd /home/pod/stacks/openpod-fleet/repo/fleet && docker-compose up -d --build)
-"#,
-        },
     ]
 }
 
@@ -523,24 +461,25 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn catalog_contains_unique_ids_and_openpod() {
+    fn catalog_contains_unique_ids() {
         let items = linux_catalog();
+        assert_eq!(items.len(), 20);
         let mut ids = HashSet::new();
         for item in &items {
             assert!(ids.insert(item.id), "duplicate linux_catalog id: {}", item.id);
         }
-        assert!(ids.contains("openpod"));
-        assert!(ids.contains("openpod-fleet"));
+        assert!(ids.contains("portainer"));
+        assert!(ids.contains("tailscale"));
     }
 
     #[test]
-    fn openpod_provision_script_includes_expected_sections() {
-        let script = build_linux_provision_script(&["openpod".into(), "openpod-fleet".into()]);
+    fn docker_provision_script_includes_expected_sections() {
+        let script = build_linux_provision_script(&["portainer".into(), "tailscale".into()]);
         assert!(script.starts_with("#!/bin/bash\n"));
         assert!(script.contains("=== Installing official Docker CE + Compose v2 ==="));
-        assert!(script.contains("=== Configuring OpenPod Collaboration Server ==="));
-        assert!(script.contains("=== Configuring OpenPod Fleet Controller ==="));
-        assert!(script.contains("docker compose up -d --build"));
+        assert!(script.contains("=== Configuring Portainer CE ==="));
+        assert!(script.contains("=== Configuring Tailscale VPN ==="));
+        assert!(script.contains("docker compose up -d"));
         assert!(script.trim_end().ends_with("echo '=== SP8096_LINUX_PROVISION_OK ==='"));
     }
 }

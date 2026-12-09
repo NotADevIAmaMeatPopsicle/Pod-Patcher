@@ -519,6 +519,21 @@ pub fn catalog() -> Vec<CatalogApp> {
                 asset_regex: r"fcast-receiver-android.*\.apk$",
             },
         },
+        CatalogApp {
+            id: "openpod",
+            name: "OpenPod",
+            category: "Utilities & Casting",
+            desc: "Local Android TV wireless screen sharing, scan-and-join QR, markup, signage, and MQTT (SP8096 native).",
+            package: "io.openpod.tv",
+            filename: "openpod-tv.apk",
+            license: "MIT",
+            popularity: "SP8096 Native",
+            vanilla_default: false,
+            source: AppSource::GitHub {
+                repo: "NotADevIAmaMeatPopsicle/OpenPod",
+                asset_regex: r"openpod-tv\.apk$",
+            },
+        },
     ]
 }
 
@@ -599,7 +614,7 @@ pub fn download_to_file(url: &str, dest: &Path) -> Result<u64, String> {
     }
     let tmp = dest.with_extension("part");
     let resp = ureq::get(url)
-        .set("User-Agent", "Solstice-Pod-Tool/0.1")
+        .set("User-Agent", USER_AGENT)
         .call()
         .map_err(|e| format!("Download error: {}", e))?;
     let mut reader = resp.into_reader();
@@ -612,4 +627,29 @@ pub fn download_to_file(url: &str, dest: &Path) -> Result<u64, String> {
     }
     fs::rename(&tmp, dest).map_err(|e| e.to_string())?;
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn android_catalog_contains_unique_ids_and_openpod() {
+        let apps = catalog();
+        assert_eq!(apps.len(), 34);
+        let mut ids = HashSet::new();
+        for app in &apps {
+            assert!(ids.insert(app.id), "duplicate catalog id: {}", app.id);
+        }
+        let openpod = apps.iter().find(|a| a.id == "openpod").expect("missing openpod");
+        assert_eq!(openpod.package, "io.openpod.tv");
+        match &openpod.source {
+            AppSource::GitHub { repo, asset_regex } => {
+                assert_eq!(*repo, "NotADevIAmaMeatPopsicle/OpenPod");
+                assert_eq!(*asset_regex, r"openpod-tv\.apk$");
+            }
+            other => panic!("unexpected openpod source: {:?}", other),
+        }
+    }
 }

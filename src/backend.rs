@@ -816,6 +816,7 @@ fn provision_pod(
         cmds.push("settings put global transition_animation_scale 0.5");
         cmds.push("settings put global animator_duration_scale 0.5");
         cmds.push("settings put system sound_effects_enabled 0");
+        cmds.push("cmd media_session volume --stream 3 --set 15 2>/dev/null || true");
     }
     if cfg.opt_usb_mtp {
         cmds.push("svc usb setFunctions mtp true 2>/dev/null || true");

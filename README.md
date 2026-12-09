@@ -8,11 +8,11 @@
   Single-file, cross-platform native desktop app (Windows, macOS, Linux) for flashing, upgrading, backing up, and provisioning the <strong>Mersive Solstice Pod Gen3 (<code>SP8096</code>)</strong>.
 </p>
 
-Companion GUI tool for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** (Android 15 / LineageOS 22.2), **[Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux)** (Mainline Linux 6.12 LTS), and **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod)** on SP8096, built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
+Companion GUI tool for **[Solstice-Pod-Hub](https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/)**, **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** (Android 15 / LineageOS 22.2), **[Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux)** (Mainline Linux 6.12 LTS), and **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod)** (`v1.0.0` Android TV app) on SP8096, built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
 
 ## Screenshots
 
-| Install & Upgrade (Easy Mode) | App Picker (33 Vetted Upstream Apps) |
+| Install & Upgrade (Easy Mode) | App Picker (34 Vetted Upstream Apps) |
 | :---: | :---: |
 | ![Pod Patcher Install and Upgrade tab showing Connected Pods, Wireless ADB, Live Self-Checks, and Clean Install controls](assets/screenshot-install.png) | ![Pod Patcher App Picker tab showing vetted open-source and official upstream TV apps](assets/screenshot-apps.png) |
 
@@ -32,7 +32,7 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 
 | OS Target | Status | Notes |
 | --- | --- | --- |
-| **Android 15 TV** (`LineageOS 22.2`) | **Active** | Full clean install, keep-data upgrade, backup/restore, and 33-app vetted App Picker for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** |
+| **Android 15 TV** (`LineageOS 22.2`) | **Active** | Full clean install, keep-data upgrade, backup/restore, and 34-app vetted App Picker (including `OpenPod`) for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** |
 | **Linux Desktop** (`Debian 12 XFCE` / `Mainline 6.12 LTS`) | **Active** | Hardware-verified Adreno 530 GPU (Mesa `freedreno FD530`), Dual HDMI (Edge HDMI 1 + Middle HDMI 2 `ADV7533`), audible stereo TV HDMI audio, Venus 4K codec, QCA6174A Wi-Fi, Bluetooth 4.2, Gigabit Ethernet, USB 3.0, Chromium, clean `qcom,pshold` reboot, safe RAM-boot & persistent eMMC install |
 | **Linux Server** (`Debian 12 + Docker` / `Mainline 6.12 LTS`) | **Active** | Headless Debian 12 ARM64 with SSH, Gigabit Ethernet, QCA6174A Wi-Fi, Bluetooth 4.2, Venus 4K codec, USB-C COM serial console (`ttyGS0`), and Docker Engine pre-installed |
 | **Windows ARM64** | **Work in Progress** | Experimental APQ8096 UEFI / driver research; not ready for flashing yet |
@@ -41,13 +41,13 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 
 - **Zero-prereq setup & Live Self-Checks:** On launch, the sidebar automatically checks for `adb` and `fastboot`, your OS image folder (`boot`, `recovery`, `system`), and Windows fastboot USB drivers. If Android Platform Tools are missing, click **Download Platform Tools** to fetch and extract Google's official release into a space-free local directory automatically.
 - **Easy Mode vs. Advanced Mode:**
-  - **Easy Mode (default):** Applies clean, safe TV defaults (skips setup wizard, hides battery icon and phone status bar, locks landscape, disables leftover phone apps, sets `0.5x` TV animations and disables click sounds). Wireless ADB and USB MTP stay off by default, and Backup/Restore locks out sensitive factory partitions.
+  - **Easy Mode (default):** Applies clean, safe TV defaults (skips setup wizard, hides battery icon and phone status bar, locks landscape, disables leftover phone apps, sets `0.5x` TV animations, disables click sounds, and sets full-scale `15/15` HDMI media volume). Wireless ADB and USB MTP stay off by default, and Backup/Restore locks out sensitive factory partitions.
   - **Advanced Mode:** Unlocks granular per-feature provisioning toggles (including opt-in **Wireless ADB on port 5555** and **USB MTP + ADB**), ADB-only re-provisioning without reflashing, per-partition backup selection, and confirmed factory-partition restore.
 - **Live Pod Detection (USB & Wireless ADB):** Polls every 2 seconds for Pods in **Fastboot** or **Android (ADB)** mode and reads LAN IP addresses from `wlan0` or wired PoE+ `eth0`. Includes a built-in **Wireless ADB** bar (`192.168.x.x:5555`) so you can install apps, tweak settings, or back up already-enclosed Pods over Wi-Fi without opening the case.
 - **Clean Install, Keep-Data Upgrade & Auto-Resume:** Flashes `boot`, `recovery`, and `system`, formats `userdata` and `cache` as `ext4` on clean installs, and runs a pass/fail verification checklist. **Never touches `persist`, `modem`, or `bt_firmware`**, preserving each Pod's factory MAC addresses and calibration.
-- **Vetted App Picker (33 Android TV apps) + Linux Apps & Docker Stack Picker (22 ARM64 packages/stacks):**
-  - **Android 15 TV:** Vanilla default checks only **Projectivy Launcher** and **Aptoide TV**. 31 additional vetted, actively maintained open-source or official upstream apps (`Just Video Player`, `Wholphin`, `TizenTubeCobalt`, `Nuvio`, `WG Tunnel`, `Termux`, `Tailscale`, `Syncthing`, `Home Assistant`, `Jellyfin`, `Nova Video Player`, `RetroArch`, `DuckStation`, `LocalSend`, `Material Files`, `Obtainium`, `F-Droid`, `FCast`, and more) are opt-in and downloaded straight from official upstream releases. Zero APKs are stored in this repository.
-  - **Mainline Linux 6.12 (Desktop & Server):** Switching OS Target to Linux turns the App Picker into **Linux Apps & Docker**, with presets (**Desktop Essentials**, **Homelab Server + Docker**, **Media Box**) and 22 curated ARM64 APT apps, native installs, & 1-click Docker Compose stacks (`OpenPod Collaboration Server`, `OpenPod Fleet Controller`, `Chromium`, `VLC`, `Kodi`, `MPV`, `RetroArch`, `LibreOffice`, `Docker Engine`, `Tailscale`, `Cockpit`, `Syncthing`, `Samba`, `Portainer CE`, `Uptime Kuma`, `Home Assistant`, `Jellyfin` w/ `/dev/dri` + Venus 4K passthrough, `Homepage`, `FileBrowser`, `Watchtower`) provisioned directly over native SSH, plus a **Copy Provisioning Script** button.
+- **Vetted App Picker (34 Android TV apps) + Linux Apps & Docker Stack Picker (20 ARM64 packages/stacks):**
+  - **Android 15 TV:** Vanilla default checks only **Projectivy Launcher** and **Aptoide TV**. 32 additional vetted, actively maintained open-source or official upstream apps (`OpenPod`, `Just Video Player`, `Wholphin`, `TizenTubeCobalt`, `Nuvio`, `WG Tunnel`, `Termux`, `Tailscale`, `Syncthing`, `Home Assistant`, `Jellyfin`, `Nova Video Player`, `RetroArch`, `DuckStation`, `LocalSend`, `Material Files`, `Obtainium`, `F-Droid`, `FCast`, and more) are opt-in and downloaded straight from official upstream releases. Zero APKs are stored in this repository.
+  - **Mainline Linux 6.12 (Desktop & Server):** Switching OS Target to Linux turns the App Picker into **Linux Apps & Docker**, with presets (**Desktop Essentials**, **Homelab Server + Docker**, **Media Box**) and 20 curated ARM64 APT apps, native installs, & 1-click Docker Compose stacks (`Chromium`, `VLC`, `Kodi`, `MPV`, `RetroArch`, `LibreOffice`, `Docker Engine`, `Tailscale`, `Cockpit`, `Syncthing`, `Samba`, `Portainer CE`, `Uptime Kuma`, `Home Assistant`, `Jellyfin` w/ `/dev/dri` + Venus 4K passthrough, `Homepage`, `FileBrowser`, `Watchtower`) provisioned directly over native SSH, plus a **Copy Provisioning Script** button.
 - **SHA-256 Verified Backup & Restore:** Back up stock or customized partitions over ADB root with a `SHA-256` manifest (`backup-manifest.json`), and restore over Fastboot with automatic `SHA-256` verification before writing.
 
 ## Step-by-Step Walkthrough
@@ -62,7 +62,7 @@ Build the three SP8096 Android 15 images (`pod44-los22-boot-signed.img`, `pod44-
    - Open the **Paths & Settings** tab and set **OS Images Folder** to the folder containing your three built `.img`/`.simg` files, plus an **APKs Folder** and **Backups Folder** if you want custom locations.
 
 ### 3. Put your Solstice Pod Gen3 into Fastboot mode
-1. Follow the teardown steps in **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android#teardown--flashing-walkthrough)** to open the bottom cover (4 screws under the rubber feet) and access the internal **`VOL-` (`S3`)** button next to the front USB-C port.
+1. Follow the teardown steps in the **[Solstice Pod Hub Teardown & Safety Guide](https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/safety.html)** to open the bottom cover (4 screws under the rubber feet) and access the internal **`VOL-` (`S3`)** button next to the front USB-C port.
 2. Connect a **USB-C data cable** from the Pod's **front USB-C port** to your computer.
 3. Hold **`VOL-` (`S3`)**, plug in **12 V power** (or PoE+), keep holding for **3 to 5 seconds**, then release.
 4. Within 2 seconds, your Pod should appear in the **Connected Pods** bar as `FASTBOOT`.
