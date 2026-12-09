@@ -60,6 +60,8 @@ pub struct AppConfig {
     pub opt_hide_status_bar: bool,
     #[serde(default = "default_true")]
     pub opt_disable_phone_apps: bool,
+    #[serde(default = "default_true")]
+    pub opt_tv_perf_ui: bool,
     #[serde(default)]
     pub opt_wifi_adb: bool,
     #[serde(default)]
@@ -85,6 +87,7 @@ impl Default for AppConfig {
             opt_lock_landscape: true,
             opt_hide_status_bar: true,
             opt_disable_phone_apps: true,
+            opt_tv_perf_ui: true,
             opt_wifi_adb: false,
             opt_usb_mtp: false,
             last_wifi_adb_ip: String::new(),
@@ -564,7 +567,7 @@ pub fn start_poller(state: Arc<Mutex<SharedState>>) {
                                         "-s",
                                         &ser,
                                         "shell",
-                                        "echo K=$(uname -r); echo A=$(getprop ro.build.version.release); echo IP=$(ip -4 addr show wlan0 2>/dev/null | grep -o 'inet [0-9.]*' | awk '{print $2}'); echo CEC=$(pidof pod-cec-daemon 2>/dev/null); echo HP=$(ps -ef 2>/dev/null | grep pod-hdmi-hotplug | grep -v grep | awk '{print $2}' | head -n1); echo HOME=$(cmd role get-role-holders --user 0 android.app.role.HOME 2>/dev/null); echo DF=$(df -h /data 2>/dev/null | tail -n1 | awk '{print $4 \" free of \" $2}')",
+                                        "echo K=$(uname -r); echo A=$(getprop ro.build.version.release); IP=$(ip -4 addr show wlan0 2>/dev/null | grep -o 'inet [0-9.]*' | awk '{print $2}' | head -n1); [ -z \"$IP\" ] && IP=$(ip -4 addr show eth0 2>/dev/null | grep -o 'inet [0-9.]*' | awk '{print $2}' | head -n1); echo IP=$IP; echo CEC=$(pidof pod-cec-daemon 2>/dev/null); echo HP=$(ps -ef 2>/dev/null | grep pod-hdmi-hotplug | grep -v grep | awk '{print $2}' | head -n1); echo HOME=$(cmd role get-role-holders --user 0 android.app.role.HOME 2>/dev/null); echo DF=$(df -h /data 2>/dev/null | tail -n1 | awk '{print $4 \" free of \" $2}')",
                                     ],
                                 ) {
                                     for kv in probe.lines() {
@@ -807,6 +810,12 @@ fn provision_pod(
     }
     if cfg.opt_hide_status_bar {
         cmds.push("settings put global policy_control immersive.status=*");
+    }
+    if cfg.opt_tv_perf_ui {
+        cmds.push("settings put global window_animation_scale 0.5");
+        cmds.push("settings put global transition_animation_scale 0.5");
+        cmds.push("settings put global animator_duration_scale 0.5");
+        cmds.push("settings put system sound_effects_enabled 0");
     }
     if cfg.opt_usb_mtp {
         cmds.push("svc usb setFunctions mtp true 2>/dev/null || true");

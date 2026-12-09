@@ -526,7 +526,7 @@ impl eframe::App for PodToolApp {
                     let has_dev = active_dev.is_some();
 
                     card_frame(dark).show(ui, |ui| {
-                        ui.label(RichText::new(format!("{} — Mainline Linux 6.12 LTS", flavor.label())).size(16.0).strong());
+                        ui.label(RichText::new(format!("{}: Mainline Linux 6.12 LTS", flavor.label())).size(16.0).strong());
                         ui.add_space(6.0);
                         ui.label(match flavor {
                             LinuxFlavor::Desktop => "Debian 12 (Bookworm) ARM64 with XFCE4 desktop, hardware-accelerated Adreno 530 GPU (Mesa freedreno FD530), Dual HDMI (Edge HDMI 1 + Middle HDMI 2 ADV7533), HDMI audio, Venus 4K codec, Wi-Fi, Bluetooth 4.2, Gigabit Ethernet, USB 3.0, and Chromium.",
@@ -612,6 +612,7 @@ impl eframe::App for PodToolApp {
                                 changed |= ui.checkbox(&mut s.config.opt_lock_landscape, "Lock landscape orientation for TV").changed();
                                 changed |= ui.checkbox(&mut s.config.opt_hide_status_bar, "Hide phone status bar (immersive.status=*)").changed();
                                 changed |= ui.checkbox(&mut s.config.opt_disable_phone_apps, "Disable 12 leftover phone & stock Mersive apps").changed();
+                                changed |= ui.checkbox(&mut s.config.opt_tv_perf_ui, "Speed up TV animations (0.5x) and disable click sounds").changed();
                                 changed |= ui.checkbox(&mut s.config.opt_usb_mtp, "Enable USB MTP file transfer alongside ADB (opt-in)").changed();
                                 changed |= ui.checkbox(&mut s.config.opt_wifi_adb, "Enable Wireless ADB on port 5555 (opt-in; opens LAN debugging)").changed();
                                 if changed {
@@ -619,7 +620,7 @@ impl eframe::App for PodToolApp {
                                 }
                             } else {
                                 ui.add_space(4.0);
-                                ui.label(RichText::new("Easy Mode uses safe TV defaults (Wireless ADB & USB MTP stay off unless enabled in Advanced Mode).").size(11.5).weak());
+                                ui.label(RichText::new("Easy Mode uses safe TV defaults including 0.5x animations (Wireless ADB & USB MTP stay off unless enabled in Advanced Mode).").size(11.5).weak());
                             }
                             ui.add_space(12.0);
 

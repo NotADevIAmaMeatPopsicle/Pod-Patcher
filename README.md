@@ -8,7 +8,7 @@
   Single-file, cross-platform native desktop app (Windows, macOS, Linux) for flashing, upgrading, backing up, and provisioning the <strong>Mersive Solstice Pod Gen3 (<code>SP8096</code>)</strong>.
 </p>
 
-Companion GUI tool for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** (Android 15 / LineageOS 22.2) and **[Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux)** (Mainline Linux 6.12 LTS) for SP8096, built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
+Companion GUI tool for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android)** (Android 15 / LineageOS 22.2), **[Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux)** (Mainline Linux 6.12 LTS), and **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod)** on SP8096, built in pure Rust (`eframe` / `egui`) with zero Python, zero local web servers, and zero external runtime prerequisites.
 
 ## Screenshots
 
@@ -22,7 +22,7 @@ Companion GUI tool for **[Solstice-Pod-Android](https://github.com/NotADevIAmaMe
 
 ## Download
 
-Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silicon, Linux x64) and `SHA256SUMS.txt` from **[Pod Patcher Releases](https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher/releases/latest)**.
+Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silicon, Linux x64) and `SHA256SUMS.txt` from **[Pod Patcher Releases](https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher/releases/latest)** (see **[CHANGELOG.md](CHANGELOG.md)** for release history).
 
 > **Unsigned Binary Note:** Prebuilt release binaries are open-source and unsigned (no paid Authenticode or Apple Developer certificate).
 > - **Windows:** If Microsoft Defender SmartScreen shows *"Windows protected your PC"*, click **More info -> Run anyway** (or build from source below).
@@ -41,13 +41,13 @@ Grab the latest prebuilt single-file executable (Windows x64, macOS Apple Silico
 
 - **Zero-prereq setup & Live Self-Checks:** On launch, the sidebar automatically checks for `adb` and `fastboot`, your OS image folder (`boot`, `recovery`, `system`), and Windows fastboot USB drivers. If Android Platform Tools are missing, click **Download Platform Tools** to fetch and extract Google's official release into a space-free local directory automatically.
 - **Easy Mode vs. Advanced Mode:**
-  - **Easy Mode (default):** Applies clean, safe TV defaults (skips setup wizard, hides battery icon and phone status bar, locks landscape, disables leftover phone apps). Wireless ADB and USB MTP stay off by default, and Backup/Restore locks out sensitive factory partitions.
+  - **Easy Mode (default):** Applies clean, safe TV defaults (skips setup wizard, hides battery icon and phone status bar, locks landscape, disables leftover phone apps, sets `0.5x` TV animations and disables click sounds). Wireless ADB and USB MTP stay off by default, and Backup/Restore locks out sensitive factory partitions.
   - **Advanced Mode:** Unlocks granular per-feature provisioning toggles (including opt-in **Wireless ADB on port 5555** and **USB MTP + ADB**), ADB-only re-provisioning without reflashing, per-partition backup selection, and confirmed factory-partition restore.
-- **Live Pod Detection (USB & Wireless ADB):** Polls every 2 seconds for Pods in **Fastboot** or **Android (ADB)** mode. Includes a built-in **Wireless ADB** bar (`192.168.x.x:5555`) so you can install apps, tweak settings, or back up already-enclosed Pods over Wi-Fi without opening the case.
+- **Live Pod Detection (USB & Wireless ADB):** Polls every 2 seconds for Pods in **Fastboot** or **Android (ADB)** mode and reads LAN IP addresses from `wlan0` or wired PoE+ `eth0`. Includes a built-in **Wireless ADB** bar (`192.168.x.x:5555`) so you can install apps, tweak settings, or back up already-enclosed Pods over Wi-Fi without opening the case.
 - **Clean Install, Keep-Data Upgrade & Auto-Resume:** Flashes `boot`, `recovery`, and `system`, formats `userdata` and `cache` as `ext4` on clean installs, and runs a pass/fail verification checklist. **Never touches `persist`, `modem`, or `bt_firmware`**, preserving each Pod's factory MAC addresses and calibration.
-- **Vetted App Picker (33 Android TV apps) + Linux Apps & Docker Stack Picker (20 ARM64 packages/stacks):**
+- **Vetted App Picker (33 Android TV apps) + Linux Apps & Docker Stack Picker (22 ARM64 packages/stacks):**
   - **Android 15 TV:** Vanilla default checks only **Projectivy Launcher** and **Aptoide TV**. 31 additional vetted, actively maintained open-source or official upstream apps (`Just Video Player`, `Wholphin`, `TizenTubeCobalt`, `Nuvio`, `WG Tunnel`, `Termux`, `Tailscale`, `Syncthing`, `Home Assistant`, `Jellyfin`, `Nova Video Player`, `RetroArch`, `DuckStation`, `LocalSend`, `Material Files`, `Obtainium`, `F-Droid`, `FCast`, and more) are opt-in and downloaded straight from official upstream releases. Zero APKs are stored in this repository.
-  - **Mainline Linux 6.12 (Desktop & Server):** Switching OS Target to Linux turns the App Picker into **Linux Apps & Docker**, with presets (**Desktop Essentials**, **Homelab Server + Docker**, **Media Box**) and 20 curated ARM64 APT apps & 1-click Docker Compose stacks (`Chromium`, `VLC`, `Kodi`, `MPV`, `RetroArch`, `LibreOffice`, `Docker Engine`, `Tailscale`, `Cockpit`, `Syncthing`, `Samba`, `Portainer CE`, `Uptime Kuma`, `Home Assistant`, `Jellyfin` w/ `/dev/dri` + Venus 4K passthrough, `Homepage`, `FileBrowser`, `Watchtower`) provisioned directly over native SSH—plus a **Copy Provisioning Script** button.
+  - **Mainline Linux 6.12 (Desktop & Server):** Switching OS Target to Linux turns the App Picker into **Linux Apps & Docker**, with presets (**Desktop Essentials**, **Homelab Server + Docker**, **Media Box**) and 22 curated ARM64 APT apps, native installs, & 1-click Docker Compose stacks (`OpenPod Collaboration Server`, `OpenPod Fleet Controller`, `Chromium`, `VLC`, `Kodi`, `MPV`, `RetroArch`, `LibreOffice`, `Docker Engine`, `Tailscale`, `Cockpit`, `Syncthing`, `Samba`, `Portainer CE`, `Uptime Kuma`, `Home Assistant`, `Jellyfin` w/ `/dev/dri` + Venus 4K passthrough, `Homepage`, `FileBrowser`, `Watchtower`) provisioned directly over native SSH, plus a **Copy Provisioning Script** button.
 - **SHA-256 Verified Backup & Restore:** Back up stock or customized partitions over ADB root with a `SHA-256` manifest (`backup-manifest.json`), and restore over Fastboot with automatic `SHA-256` verification before writing.
 
 ## Step-by-Step Walkthrough

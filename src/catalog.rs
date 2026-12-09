@@ -522,13 +522,15 @@ pub fn catalog() -> Vec<CatalogApp> {
     ]
 }
 
+const USER_AGENT: &str = concat!("Pod-Patcher/", env!("CARGO_PKG_VERSION"));
+
 pub fn resolve_download_url(app: &CatalogApp) -> Result<String, String> {
     match &app.source {
         AppSource::DirectUrl(u) => Ok((*u).to_string()),
         AppSource::GitHub { repo, asset_regex } => {
             let api = format!("https://api.github.com/repos/{}/releases/latest", repo);
             let json: serde_json::Value = ureq::get(&api)
-                .set("User-Agent", "Solstice-Pod-Tool/0.1")
+                .set("User-Agent", USER_AGENT)
                 .call()
                 .map_err(|e| format!("GitHub API error for {}: {}", repo, e))?
                 .into_json()
@@ -557,7 +559,7 @@ pub fn resolve_download_url(app: &CatalogApp) -> Result<String, String> {
         AppSource::Aptoide(pkg) => {
             let api = format!("https://ws75.aptoide.com/api/7/app/getMeta?package_name={}", pkg);
             let json: serde_json::Value = ureq::get(&api)
-                .set("User-Agent", "Solstice-Pod-Tool/0.1")
+                .set("User-Agent", USER_AGENT)
                 .call()
                 .map_err(|e| format!("Aptoide API error: {}", e))?
                 .into_json()
@@ -569,7 +571,7 @@ pub fn resolve_download_url(app: &CatalogApp) -> Result<String, String> {
         }
         AppSource::Plex => {
             let json: serde_json::Value = ureq::get("https://plex.tv/api/downloads/6.json")
-                .set("User-Agent", "Solstice-Pod-Tool/0.1")
+                .set("User-Agent", USER_AGENT)
                 .call()
                 .map_err(|e| format!("Plex API error: {}", e))?
                 .into_json()

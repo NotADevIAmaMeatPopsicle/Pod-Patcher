@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to **Pod-Patcher** are recorded in this file.
+
+## [0.2.2] - 2026-12-08
+
+### Added
+- **Android TV UI responsiveness defaults (`opt_tv_perf_ui`):** Enabled by default in Easy Mode and toggleable in Advanced Mode. Applies `0.5x` window/transition/animator scales and disables UI click sounds (`sound_effects_enabled 0`) to match `Solstice-Pod-Android`.
+- **OpenPod in Linux Apps & Docker catalog:** Added **OpenPod Collaboration Server** (`:8080 / :8443`, static ARM64 binary + `openpod.service` systemd unit + runtime codecs/tools) and **OpenPod Fleet Controller** (`:8090` Docker Compose stack), bringing the curated Linux catalog to 22 items.
+- Added `CHANGELOG.md` and `linux_catalog` unit tests.
+
+### Fixed
+- **PoE+ / Ethernet IP detection in ADB polling:** Falls back from `wlan0` to `eth0` so wired Ethernet Pods display their LAN IP in Connected Pods.
+
+### Changed
+- Replaced the legacy `Solstice-Pod-Tool/0.1` HTTP `User-Agent` header in catalog downloads with `Pod-Patcher/<version>`.
+
+---
+
+## [0.2.1] - 2026-12-03
+
+### Changed
+- Switched Linux Docker provisioning to official **Docker CE + Compose v2** (`iptables-legacy`) for zstd OCI container image compatibility.
+- Updated `README.md` Linux image release links to `linux-v0.1.1`.
+- Added `CONTRIBUTING.md`, `NOTICE.md`, `.gitattributes`, and DCO/hygiene CI workflow.
+
+---
+
+## [0.2.0] - 2026-11-28
+
+### Added
+- **Mainline Linux 6.12 LTS target support:** Added **Linux Desktop (Debian 12 XFCE)** and **Linux Server (Debian 12 + Docker)** OS targets with both **RAM-Boot Test (`fastboot boot`)** and **Flash Persistent Linux to eMMC (`boot` + `system`)**.
+- **Linux Apps & Docker Stack Picker:** Added 20 curated ARM64 APT apps and 1-click Docker Compose stacks deployed over native SSH (`SSH_ASKPASS`).
+
+---
+
+## [0.1.0] - 2026-11-24
+
+### Added
+- Initial standalone Rust GUI (`eframe` / `egui`) for **Mersive Solstice Pod Gen3 (`SP8096`)**:
+  - Automatic Android Platform Tools download and live USB/Fastboot/ADB self-checks.
+  - Easy Mode and Advanced Mode provisioning for **Solstice-Pod-Android** (Android 15 / LineageOS 22.2).
+  - Clean Install, Keep-Data Upgrade, and auto-resume flash state (leaving `persist`, `modem`, and `bt_firmware` untouched).
+  - 33-app vetted Android TV App Picker fetching directly from upstream releases.
+  - Wireless ADB connect bar and SHA-256 verified Backup & Restore.
